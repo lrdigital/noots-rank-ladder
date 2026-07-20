@@ -19,7 +19,7 @@ import okhttp3.Response;
  * supplies the live activity list, since activity ids shift whenever
  * Jagex adds content) and the leaderboard pages around a rank. Blocking
  * IO; call from the polling executor only, never the client thread.
- * Endpoint shapes are documented in docs/hiscores-spec/endpoints.md.
+ * Endpoint shapes were verified against the live hiscores.
  */
 @Singleton
 public class RankLadderClient

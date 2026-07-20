@@ -375,6 +375,7 @@ public class RankLadderPanel extends PluginPanel
 	void stopPolling()
 	{
 		poller.stop();
+		ladderView.stopAnim();
 	}
 
 	public void refresh()
@@ -409,11 +410,12 @@ public class RankLadderPanel extends PluginPanel
 
 		scoreLabel.setText(state.getYourScore() > 0 ? String.format("%,d", state.getYourScore()) : "-");
 
+		// unit-less numbers: not every activity is a kill count
 		long gap = gapToNextRank();
-		gapLabel.setText(gap > 0 ? String.format("%,d kc", gap) : "-");
+		gapLabel.setText(gap > 0 ? String.format("%,d", gap) : "-");
 
 		double perHour = state.scorePerHour();
-		paceLabel.setText(Double.isNaN(perHour) ? "collecting data..." : String.format("%.1f kc/hr", perHour));
+		paceLabel.setText(Double.isNaN(perHour) ? "collecting data..." : String.format("%.1f/hr", perHour));
 		paceLabel.setForeground(Double.isNaN(perHour) ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
 
 		etaLabel.setText(gap > 0 && !Double.isNaN(perHour) && perHour > 0
@@ -426,14 +428,14 @@ public class RankLadderPanel extends PluginPanel
 		}
 		else if (rank == 1)
 		{
-			rankOneLabel.setText(String.format("%,d kc, that's you", rankOne.getScore()));
+			rankOneLabel.setText(String.format("%,d, that's you", rankOne.getScore()));
 		}
 		else
 		{
 			long rankOneGap = rankOne.getScore() + 1 - state.getYourScore();
 			String eta = !Double.isNaN(perHour) && perHour > 0 && rankOneGap > 0
 				? " (~" + formatHours(rankOneGap / perHour) + ")" : "";
-			rankOneLabel.setText(String.format("%,d kc%s", rankOne.getScore(), eta));
+			rankOneLabel.setText(String.format("%,d%s", rankOne.getScore(), eta));
 		}
 
 		double rankPace = state.ranksPerDay();
@@ -569,6 +571,13 @@ public class RankLadderPanel extends PluginPanel
 		{
 			setOpaque(true);
 			setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		}
+
+		void stopAnim()
+		{
+			animating = false;
+			flashUntilMs = 0;
+			animTimer.stop();
 		}
 
 		void reset()

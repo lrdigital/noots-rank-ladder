@@ -362,8 +362,10 @@ public class RankLadderPoller
 
 	private String historyKey(String player, RankLadderClient.HiscoreMode mode, String activity)
 	{
-		return (player + "_" + mode.name() + "_" + activity)
-			.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+		String raw = player + "|" + mode.name() + "|" + activity;
+		// hash suffix keeps sanitized names from colliding
+		return raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
+			+ "_" + Integer.toHexString(raw.toLowerCase(Locale.ROOT).hashCode());
 	}
 
 	private File historyFile(String key)
@@ -382,7 +384,6 @@ public class RankLadderPoller
 			}
 			loadedHistoryKey = key;
 		}
-		state.setSessionStartRank(0);
 		List<RankLadderState.RankSample> loaded = new ArrayList<>();
 		File file = historyFile(key);
 		if (file.exists())
@@ -404,7 +405,17 @@ public class RankLadderPoller
 				log.debug("could not read history {}", file, e);
 			}
 		}
-		state.replaceHistory(loaded);
+		// commit under the same guard pattern as the ladder writes so a
+		// stale thread cannot replace a newer selection's history
+		synchronized (this)
+		{
+			if (gen != generation || !key.equals(loadedHistoryKey))
+			{
+				return;
+			}
+			state.setSessionStartRank(0);
+			state.replaceHistory(loaded);
+		}
 	}
 
 	private void recordSample(String player, RankLadderClient.HiscoreMode mode, String activity,

@@ -2,7 +2,6 @@ package com.liam.rankladder;
 
 import com.google.inject.Provides;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -23,7 +22,7 @@ import net.runelite.client.ui.NavigationButton;
 @Slf4j
 @PluginDescriptor(
 	name = "Noot's Rank Ladder",
-	description = "Watch your hiscore rank climb: a live ladder of the players just above and below you for any boss or activity",
+	description = "Shows a live hiscores ladder of the players ranked just above and below you for any boss or activity",
 	tags = {"hiscores", "rank", "ladder", "leaderboard", "boss", "tracker", "noots"}
 )
 public class RankLadderPlugin extends Plugin
@@ -44,6 +43,9 @@ public class RankLadderPlugin extends Plugin
 	protected void startUp() throws Exception
 	{
 		panel = panelProvider.get();
+		// the singleton panel outlives disable/re-enable cycles, but the
+		// poller clears its callback on shutDown; re-register every start
+		poller.setRefreshCallback(panel::refresh);
 		navButton = NavigationButton.builder()
 			.tooltip("Noot's Rank Ladder")
 			.icon(createIcon())
